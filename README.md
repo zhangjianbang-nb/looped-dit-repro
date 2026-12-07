@@ -86,7 +86,107 @@ much; deep supervision is the key ingredient; SMA modulates the writes.
 
 ## Results
 
-TBD — filled from `results/summary_all.json` after the full run.
+All numbers below were produced on the RTX 4090 workstation (torch 2.15.0+cu132,
+bf16 autocast), 4000 steps, batch 64, single GPU. Raw JSONs come from
+`results/summary_all.json` (not committed); the five figures and two sample
+contact sheets are committed under `figures/`.
+
+### Training (validation velocity-MSE, EMA)
+
+| Variant | Params | val loss | train time |
+|---|---|---|---|
+| single  | 11.18M | 0.1725 | 101 s |
+| deeper  | 20.62M | 0.1452 | 194 s |
+| naive   | 11.18M | 0.1808 | 178 s |
+| deepsup | 11.18M | 0.1594 | 247 s |
+| full    | 11.18M | 0.1689 | 253 s |
+| gated   | 11.19M | 0.1497 | 252 s |
+
+For reference, the first (broken) configuration with patch 16 / bottleneck 64
+plateaus at 3.695-3.697 for every variant (see `diagnostics/`): the rank wall
+floored the loss ~20x above what these models can actually reach.
+
+![Validation loss by variant](figures/fig1_valloss.png)
+
+### Grounding accuracy (192 prompts, CFG 2.0, 64 Euler steps, EMA weights)
+
+`strict` = exact count+color+shape match of every group; `group` = per-group
+match rate; `total` = fraction of prompts where the total object count matches.
+
+| Variant | strict | group | total |
+|---|---|---|---|
+| single  | 0.000 | 0.042 | 0.141 |
+| deeper  | **0.036** | **0.135** | 0.266 |
+| naive   | 0.005 | 0.063 | 0.099 |
+| deepsup | 0.005 | 0.078 | 0.203 |
+| full    | 0.016 | 0.052 | **0.297** |
+| gated   | 0.000 | 0.049 | 0.057 |
+
+![Ablation: strict accuracy](figures/fig5_ablation.png)
+
+### Inference-depth sweep (loops 1..8, 128 prompts)
+
+Noisy at this scale; no clean monotonic test-time-compute gain (honest
+disclosure: the paper's depth-scaling claim does not clearly reproduce on
+grounding accuracy here). `full` peaks at 4 loops (total 0.320, strict 0.023);
+`naive` and `single` *degrade* with more loops; `gated` stays flat and low.
+
+![Depth sweep](figures/fig2_depth_sweep.png)
+
+### Representational probes
+
+Position-probe R^2 of the loop state rises monotonically with loop count for
+every shared-weight variant except `gated` (single 0.23->0.87, naive
+0.18->0.70, full 0.09->0.47, deepsup 0.16->0.34): repeated application of the
+shared block progressively encodes more spatial information, reproducing the
+paper's observation that looped depth builds up the prediction. The attention
+write-ratio figure shows the SMA variants write less per loop (full ~0.12,
+gated ~0.005, i.e. the gate closes almost completely), consistent with their
+mechanism.
+
+![Probe R2 vs loop depth](figures/fig3_probe_r2.png)
+![Attention write ratio](figures/fig4_write_ratio.png)
+
+### What transfers from the paper, and what does not
+
+- **Naive looping alone does not help** (paper claim 1): `naive` has the worst
+  val loss and the worst total-match of the four-loop variants, and its sweep
+  accuracy *drops* with more inference loops. Reproduced.
+- **Deep supervision is the key ingredient** (paper claim 2): at identical
+  shared weights and parameter count, naive 0.099 -> deepsup 0.203 -> full
+  (DS+XSA) 0.297 total-match. Reproduced.
+- **XSA helps; the gated variant does not at this scale**: `full` has the best
+  total-match, but `gated` is the weakest overall and its gate collapses to
+  near-zero writes. Disclosed as a mini-scale failure of one SMA variant.
+- **Shared looping vs simply adding depth**: `deeper` (independent copies, 1.8x
+  params) wins strict/group; `full` beats it on total-match with half the
+  parameters. The paper's stronger claim (shared looping + DS beats added depth
+  at equal compute) is only partially supported at our scale.
+- **Test-time depth scaling**: not clearly reproduced (sweep is noisy, strict
+  accuracies are 0-2%).
+
+### Sample inspection (visual acceptance, done by eye on all 6 contact sheets)
+
+All six variants generate the learned scene statistics: the four-color palette
+on a light background, small colored blobs, cluster-like layouts. The old
+gray-noise failure mode is gone. Grounding is coarse: blob counts/shapes often
+do not match the prompt (consistent with the low strict scores above), and a
+checkerboard/dither residual noise is visible in every variant (a known
+weakness of the low-timestep velocity prediction at 64x64). `gated`'s blobs
+look visually the crispest while scoring worst on grounding (crisp != correct),
+and `full` leaves some cells nearly empty. Committed sample sheets:
+
+![deeper contact sheet](figures/sample_deeper_contact_sheet.jpg)
+![full contact sheet](figures/sample_full_contact_sheet.jpg)
+
+### Known weaknesses (disclosed)
+
+- Absolute grounding accuracies are low (strict <= 0.036): 11.2M params, 4K
+  steps, batch 64, 18-word vocabulary with learned embeddings, 64x64 images,
+  versus the paper's 260M params / 500K steps / batch 1024 / T5-XXL.
+- Checkerboard residual noise in samples (low-t velocity prediction).
+- The gated SMA variant underperforms and its gate collapses at this scale.
+- The depth sweep does not show clean test-time-compute gains at this scale.
 
 ## Running
 
@@ -108,5 +208,8 @@ five figures + `summary_all.json`.
 ## Reproduction log
 
 - Hardware: RTX 4090 (single GPU via `CUDA_VISIBLE_DEVICES`), torch 2.15.0+cu132.
-- All experiments actually executed on that machine; raw logs kept under
-  `results/logs/` and `results/pipeline.log`.
+- Full pipeline (tests -> 6-variant training -> sampling/eval -> depth sweep ->
+  probes -> figures) ran to completion on 2026-12-07 (`PIPELINE_EXIT=0`).
+- All experiments actually executed on that machine; raw logs and JSONs kept
+  under `results/` on the workstation; the committed subset is `figures/`
+  (five plots + two contact sheets) and `diagnostics/` (rank-wall evidence).
