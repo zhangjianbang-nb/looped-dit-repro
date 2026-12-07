@@ -97,12 +97,19 @@ def deep_supervision_loss(
 
 
 class ModelEMA:
-    """Exponential moving average of parameters (fp32 shadow on the model device)."""
+    """Exponential moving average of parameters.
+
+    Floating-point state is averaged in fp32; non-floating state (e.g. integer
+    buffers) is cloned verbatim - never coerced with .float(), which would
+    corrupt dtype and break load_state_dict for models with int buffers.
+    """
 
     def __init__(self, model: torch.nn.Module, decay: float = 0.999):
         self.decay = decay
         self.shadow = {
-            k: v.detach().clone().float() for k, v in model.state_dict().items()
+            k: (v.detach().clone().float() if v.dtype.is_floating_point
+                else v.detach().clone())
+            for k, v in model.state_dict().items()
         }
 
     @torch.no_grad()
@@ -113,7 +120,7 @@ class ModelEMA:
             if v.dtype.is_floating_point:
                 s.mul_(d).add_(v.detach().float(), alpha=1.0 - d)
             else:
-                self.shadow[k] = v.detach().clone().float()
+                self.shadow[k] = v.detach().clone()
 
     def state_dict(self):
         # move to CPU for checkpointing

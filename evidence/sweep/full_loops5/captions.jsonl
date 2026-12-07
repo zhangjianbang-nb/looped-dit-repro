@@ -1,0 +1,128 @@
+{"caption": "a picture of two red circles and two yellow squares", "gt": {"red|circle": 2, "yellow|square": 2}}
+{"caption": "a picture of three red circles", "gt": {"red|circle": 3}}
+{"caption": "a picture of two red circles", "gt": {"red|circle": 2}}
+{"caption": "a picture of one yellow square and one blue square", "gt": {"yellow|square": 1, "blue|square": 1}}
+{"caption": "a picture of two green squares and one yellow circle", "gt": {"green|square": 2, "yellow|circle": 1}}
+{"caption": "a picture of two green circles", "gt": {"green|circle": 2}}
+{"caption": "a picture of three yellow circles", "gt": {"yellow|circle": 3}}
+{"caption": "a picture of three red circles and one blue square", "gt": {"red|circle": 3, "blue|square": 1}}
+{"caption": "a picture of three blue squares and two yellow squares", "gt": {"blue|square": 3, "yellow|square": 2}}
+{"caption": "a picture of one red circle and two yellow circles", "gt": {"red|circle": 1, "yellow|circle": 2}}
+{"caption": "a picture of four red squares", "gt": {"red|square": 4}}
+{"caption": "a picture of four green circles", "gt": {"green|circle": 4}}
+{"caption": "a picture of five green circles", "gt": {"green|circle": 5}}
+{"caption": "a picture of three yellow circles and one blue square", "gt": {"yellow|circle": 3, "blue|square": 1}}
+{"caption": "a picture of three blue squares", "gt": {"blue|square": 3}}
+{"caption": "a picture of five blue squares", "gt": {"blue|square": 5}}
+{"caption": "a picture of one blue circle and one red square", "gt": {"blue|circle": 1, "red|square": 1}}
+{"caption": "a picture of one blue circle", "gt": {"blue|circle": 1}}
+{"caption": "a picture of one red square and one green circle", "gt": {"red|square": 1, "green|circle": 1}}
+{"caption": "a picture of three blue circles and two yellow squares", "gt": {"blue|circle": 3, "yellow|square": 2}}
+{"caption": "a picture of three blue circles", "gt": {"blue|circle": 3}}
+{"caption": "a picture of two green circles and two yellow squares", "gt": {"green|circle": 2, "yellow|square": 2}}
+{"caption": "a picture of one yellow circle", "gt": {"yellow|circle": 1}}
+{"caption": "a picture of three red squares", "gt": {"red|square": 3}}
+{"caption": "a picture of one blue square and two red squares", "gt": {"blue|square": 1, "red|square": 2}}
+{"caption": "a picture of three yellow squares and two green squares", "gt": {"yellow|square": 3, "green|square": 2}}
+{"caption": "a picture of five yellow squares", "gt": {"yellow|square": 5}}
+{"caption": "a picture of four green squares and one red square", "gt": {"green|square": 4, "red|square": 1}}
+{"caption": "a picture of two blue squares", "gt": {"blue|square": 2}}
+{"caption": "a picture of one green circle and one yellow circle", "gt": {"green|circle": 1, "yellow|circle": 1}}
+{"caption": "a picture of one green square and one blue square", "gt": {"green|square": 1, "blue|square": 1}}
+{"caption": "a picture of four green circles and one green square", "gt": {"green|circle": 4, "green|square": 1}}
+{"caption": "a picture of one green circle", "gt": {"green|circle": 1}}
+{"caption": "a picture of four red circles and one blue circle", "gt": {"red|circle": 4, "blue|circle": 1}}
+{"caption": "a picture of one red square and one green square", "gt": {"red|square": 1, "green|square": 1}}
+{"caption": "a picture of one red square and one blue square", "gt": {"red|square": 1, "blue|square": 1}}
+{"caption": "a picture of one green square and two red circles", "gt": {"green|square": 1, "red|circle": 2}}
+{"caption": "a picture of two red squares and one green circle", "gt": {"red|square": 2, "green|circle": 1}}
+{"caption": "a picture of three green circles", "gt": {"green|circle": 3}}
+{"caption": "a picture of one yellow circle and two blue circles", "gt": {"yellow|circle": 1, "blue|circle": 2}}
+{"caption": "a picture of one yellow circle and three yellow squares", "gt": {"yellow|circle": 1, "yellow|square": 3}}
+{"caption": "a picture of two yellow squares", "gt": {"yellow|square": 2}}
+{"caption": "a picture of one yellow square", "gt": {"yellow|square": 1}}
+{"caption": "a picture of three green circles and two red circles", "gt": {"green|circle": 3, "red|circle": 2}}
+{"caption": "a picture of one blue square", "gt": {"blue|square": 1}}
+{"caption": "a picture of one yellow circle and four yellow squares", "gt": {"yellow|circle": 1, "yellow|square": 4}}
+{"caption": "a picture of four yellow squares", "gt": {"yellow|square": 4}}
+{"caption": "a picture of one green square and two yellow squares", "gt": {"green|square": 1, "yellow|square": 2}}
+{"caption": "a picture of five red circles", "gt": {"red|circle": 5}}
+{"caption": "a picture of three yellow circles and two green circles", "gt": {"yellow|circle": 3, "green|circle": 2}}
+{"caption": "a picture of two red circles and one blue square", "gt": {"red|circle": 2, "blue|square": 1}}
+{"caption": "a picture of two yellow squares and three blue circles", "gt": {"yellow|square": 2, "blue|circle": 3}}
+{"caption": "a picture of two yellow circles and two red circles", "gt": {"yellow|circle": 2, "red|circle": 2}}
+{"caption": "a picture of one red circle and one green square", "gt": {"red|circle": 1, "green|square": 1}}
+{"caption": "a picture of four red circles", "gt": {"red|circle": 4}}
+{"caption": "a picture of four blue squares", "gt": {"blue|square": 4}}
+{"caption": "a picture of four green squares", "gt": {"green|square": 4}}
+{"caption": "a picture of four blue squares and one yellow circle", "gt": {"blue|square": 4, "yellow|circle": 1}}
+{"caption": "a picture of one blue circle and one green square", "gt": {"blue|circle": 1, "green|square": 1}}
+{"caption": "a picture of two yellow squares and one green square", "gt": {"yellow|square": 2, "green|square": 1}}
+{"caption": "a picture of two green squares", "gt": {"green|square": 2}}
+{"caption": "a picture of one blue square and three yellow squares", "gt": {"blue|square": 1, "yellow|square": 3}}
+{"caption": "a picture of two green circles and one blue circle", "gt": {"green|circle": 2, "blue|circle": 1}}
+{"caption": "a picture of one blue circle and one yellow square", "gt": {"blue|circle": 1, "yellow|square": 1}}
+{"caption": "a picture of two blue squares and one green square", "gt": {"blue|square": 2, "green|square": 1}}
+{"caption": "a picture of five blue circles", "gt": {"blue|circle": 5}}
+{"caption": "a picture of two blue circles", "gt": {"blue|circle": 2}}
+{"caption": "a picture of two green circles and two red squares", "gt": {"green|circle": 2, "red|square": 2}}
+{"caption": "a picture of one blue circle and four yellow circles", "gt": {"blue|circle": 1, "yellow|circle": 4}}
+{"caption": "a picture of five red squares", "gt": {"red|square": 5}}
+{"caption": "a picture of three green squares", "gt": {"green|square": 3}}
+{"caption": "a picture of two red circles and three green squares", "gt": {"red|circle": 2, "green|square": 3}}
+{"caption": "a picture of one red square and four yellow circles", "gt": {"red|square": 1, "yellow|circle": 4}}
+{"caption": "a picture of two yellow circles and one yellow square", "gt": {"yellow|circle": 2, "yellow|square": 1}}
+{"caption": "a picture of one green circle and two red squares", "gt": {"green|circle": 1, "red|square": 2}}
+{"caption": "a picture of two blue squares and one blue circle", "gt": {"blue|square": 2, "blue|circle": 1}}
+{"caption": "a picture of one yellow circle and one blue square", "gt": {"yellow|circle": 1, "blue|square": 1}}
+{"caption": "a picture of one green circle and two blue squares", "gt": {"green|circle": 1, "blue|square": 2}}
+{"caption": "a picture of one red circle and three yellow squares", "gt": {"red|circle": 1, "yellow|square": 3}}
+{"caption": "a picture of two red squares", "gt": {"red|square": 2}}
+{"caption": "a picture of one green square", "gt": {"green|square": 1}}
+{"caption": "a picture of three red squares and two blue squares", "gt": {"red|square": 3, "blue|square": 2}}
+{"caption": "a picture of one green square and two blue circles", "gt": {"green|square": 1, "blue|circle": 2}}
+{"caption": "a picture of one blue circle and three green squares", "gt": {"blue|circle": 1, "green|square": 3}}
+{"caption": "a picture of one red circle and four green squares", "gt": {"red|circle": 1, "green|square": 4}}
+{"caption": "a picture of three red squares and two yellow circles", "gt": {"red|square": 3, "yellow|circle": 2}}
+{"caption": "a picture of one red square and one red circle", "gt": {"red|square": 1, "red|circle": 1}}
+{"caption": "a picture of one red square", "gt": {"red|square": 1}}
+{"caption": "a picture of one green circle and three red circles", "gt": {"green|circle": 1, "red|circle": 3}}
+{"caption": "a picture of two blue circles and two yellow squares", "gt": {"blue|circle": 2, "yellow|square": 2}}
+{"caption": "a picture of four yellow circles and one red square", "gt": {"yellow|circle": 4, "red|square": 1}}
+{"caption": "a picture of one blue square and three blue circles", "gt": {"blue|square": 1, "blue|circle": 3}}
+{"caption": "a picture of one red square and one yellow circle", "gt": {"red|square": 1, "yellow|circle": 1}}
+{"caption": "a picture of two yellow squares and one blue circle", "gt": {"yellow|square": 2, "blue|circle": 1}}
+{"caption": "a picture of one blue square and one blue circle", "gt": {"blue|square": 1, "blue|circle": 1}}
+{"caption": "a picture of two yellow circles", "gt": {"yellow|circle": 2}}
+{"caption": "a picture of one green square and three red squares", "gt": {"green|square": 1, "red|square": 3}}
+{"caption": "a picture of three yellow squares and one yellow circle", "gt": {"yellow|square": 3, "yellow|circle": 1}}
+{"caption": "a picture of two blue circles and three yellow squares", "gt": {"blue|circle": 2, "yellow|square": 3}}
+{"caption": "a picture of three blue squares and one blue circle", "gt": {"blue|square": 3, "blue|circle": 1}}
+{"caption": "a picture of three yellow squares and one green circle", "gt": {"yellow|square": 3, "green|circle": 1}}
+{"caption": "a picture of one green square and one red square", "gt": {"green|square": 1, "red|square": 1}}
+{"caption": "a picture of one green circle and two blue circles", "gt": {"green|circle": 1, "blue|circle": 2}}
+{"caption": "a picture of four yellow circles", "gt": {"yellow|circle": 4}}
+{"caption": "a picture of one yellow square and one blue circle", "gt": {"yellow|square": 1, "blue|circle": 1}}
+{"caption": "a picture of three yellow circles and one yellow square", "gt": {"yellow|circle": 3, "yellow|square": 1}}
+{"caption": "a picture of one red square and one yellow square", "gt": {"red|square": 1, "yellow|square": 1}}
+{"caption": "a picture of one blue circle and two green squares", "gt": {"blue|circle": 1, "green|square": 2}}
+{"caption": "a picture of one blue square and one red circle", "gt": {"blue|square": 1, "red|circle": 1}}
+{"caption": "a picture of two blue circles and one yellow square", "gt": {"blue|circle": 2, "yellow|square": 1}}
+{"caption": "a picture of one yellow square and one red circle", "gt": {"yellow|square": 1, "red|circle": 1}}
+{"caption": "a picture of one red circle and one blue square", "gt": {"red|circle": 1, "blue|square": 1}}
+{"caption": "a picture of three red squares and two green circles", "gt": {"red|square": 3, "green|circle": 2}}
+{"caption": "a picture of two blue circles and three blue squares", "gt": {"blue|circle": 2, "blue|square": 3}}
+{"caption": "a picture of two yellow circles and one blue circle", "gt": {"yellow|circle": 2, "blue|circle": 1}}
+{"caption": "a picture of one green square and one green circle", "gt": {"green|square": 1, "green|circle": 1}}
+{"caption": "a picture of one yellow square and four red circles", "gt": {"yellow|square": 1, "red|circle": 4}}
+{"caption": "a picture of one yellow circle and four red circles", "gt": {"yellow|circle": 1, "red|circle": 4}}
+{"caption": "a picture of one blue circle and three yellow circles", "gt": {"blue|circle": 1, "yellow|circle": 3}}
+{"caption": "a picture of one red square and two green squares", "gt": {"red|square": 1, "green|square": 2}}
+{"caption": "a picture of two red circles and three blue squares", "gt": {"red|circle": 2, "blue|square": 3}}
+{"caption": "a picture of two red circles and one yellow square", "gt": {"red|circle": 2, "yellow|square": 1}}
+{"caption": "a picture of one green circle and one red square", "gt": {"green|circle": 1, "red|square": 1}}
+{"caption": "a picture of three green squares and two red squares", "gt": {"green|square": 3, "red|square": 2}}
+{"caption": "a picture of one yellow square and two green circles", "gt": {"yellow|square": 1, "green|circle": 2}}
+{"caption": "a picture of two yellow circles and three yellow squares", "gt": {"yellow|circle": 2, "yellow|square": 3}}
+{"caption": "a picture of one yellow square and two blue circles", "gt": {"yellow|square": 1, "blue|circle": 2}}
+{"caption": "a picture of one blue circle and one red circle", "gt": {"blue|circle": 1, "red|circle": 1}}

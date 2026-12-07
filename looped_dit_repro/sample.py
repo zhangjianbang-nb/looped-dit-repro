@@ -22,7 +22,7 @@ from .model import LoopedMMDiT, ModelConfig
 
 
 def load_model(ckpt_path: str, device, use_ema: bool = True):
-    ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
+    ckpt = torch.load(ckpt_path, map_location=device, weights_only=True)
     model = LoopedMMDiT(ModelConfig(**ckpt["cfg"])).to(device)
     state = ckpt["ema"] if use_ema else ckpt["model"]
     model.load_state_dict(state)

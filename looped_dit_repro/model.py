@@ -9,18 +9,27 @@ Architecture (faithful to the paper, scaled down):
     stack of blocks whose weights are SHARED and applied num_loops times:
         h(0) = A(h_in),  h(r) = B(h(r-1)),  x_hat = C(h(N))
   - Two fixes for naive looping, applied only inside the loop stage:
-      * Self-Modulating Attention: XSA (parameter-free projection that removes
-        each token's own value direction from its attention write) or a
-        token-dependent sigmoid gate (per-head scalar, modality-specific).
+      * Self-Modulating Attention: XSA (per-head parameter-free projection
+        G = I - v_hat v_hat^T that removes each token's own value direction
+        from its attention write; verified against the official Looped-DiT
+        code, applied to the joint attention output right after SDPA) or a
+        token-dependent sigmoid gate on the block's normed input (per-head
+        scalar, modality-specific; Qiu et al. 2026 semantics as in the
+        official code).
       * Deep supervision is handled in diffusion.py (decode intermediate loop
         states through the shared post stage).
   - No explicit timestep conditioning (the paper trains without it; the model
     infers t from the noise magnitude of x_t).
 
 Deviations from the paper (all disclosed in README):
-  - hidden 256 / 8 heads / 16 image tokens instead of 768 / 12 / 1024.
+  - hidden 256 / 8 heads / 64 image tokens instead of 768 / 12 / 1024.
   - learned text embeddings + template captions instead of T5-XXL.
-  - 64x64 images, patch 16.
+  - 64x64 images, patch 8 (paper-scale bottleneck replaced by a measured
+    fix; see diagnostics/).
+  - the official code never pads text (T5 embeddings, no PAD token); this
+    repo's synthetic pipeline pads to a fixed length, so padding masks are
+    threaded through every stage including the post-loop decode (a
+    pipeline-specific necessity, not a paper element).
 """
 
 from __future__ import annotations
@@ -100,12 +109,16 @@ def axial_rope_positions(grid_h: int, grid_w: int, head_dim: int, device):
 
 
 def exclusive_self_attention(attn_out: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-    """XSA (paper Sec. 3.3): remove each token's own value direction from its
-    attention write. Parameter-free projection G = I - v_hat v_hat^T applied to
-    the residual write. attn_out, v: (B, S, hidden)."""
+    """XSA (Zhai 2026, arXiv 2603.09078; verified against the official Looped-DiT
+    code): remove each token's own value direction from its attention write,
+    PER HEAD, i.e. the parameter-free projection G = I - v_hat v_hat^T acts in
+    each head's head_dim space, not in the concatenated hidden space.
+    attn_out, v: (B, heads, S, head_dim), heads first, token-aligned.
+    Applied to the joint-attention output immediately after SDPA (official
+    call order), so text and image tokens are projected with their own v."""
     v_hat = F.normalize(v.float(), dim=-1)
-    coef = (attn_out.float() * v_hat).sum(-1, keepdim=True)
-    return (attn_out.float() - coef * v_hat).to(attn_out.dtype)
+    out_f = attn_out.float()
+    return (out_f - (out_f * v_hat).sum(-1, keepdim=True) * v_hat).to(attn_out.dtype)
 
 
 # ----------------------------------------------------------------------------- blocks
@@ -126,7 +139,7 @@ class TextPreambleBlock(nn.Module):
         self.norm2 = RMSNorm(hidden)
         self.mlp = SwiGLU(hidden, mlp_inner)
 
-    def forward(self, txt, cos, sin):
+    def forward(self, txt, cos, sin, attn_mask=None):
         b, s, _ = txt.shape
         n = self.norm1(txt)
         q, k, v = self.qkv(n).chunk(3, dim=-1)
@@ -135,7 +148,7 @@ class TextPreambleBlock(nn.Module):
         v = v.view(b, s, self.heads, self.head_dim).transpose(1, 2)
         q = apply_rope(q, cos, sin)
         k = apply_rope(k, cos, sin)
-        a = F.scaled_dot_product_attention(q, k, v)
+        a = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
         a = self.out(a.transpose(1, 2).reshape(b, s, -1))
         txt = txt + a
         return txt + self.mlp(self.norm2(txt))
@@ -225,21 +238,24 @@ class MMDiTBlock(nn.Module):
         k = torch.cat([k_t, k_i], dim=2)
         v = torch.cat([v_t, v_i], dim=2)
         a = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
+
+        if self.use_xsa:
+            # per-head projection in head space, applied to the joint attention
+            # output right after SDPA (exact official call order)
+            a = exclusive_self_attention(a, v)
+
         a_t = a[:, :, :st]
         a_i = a[:, :, st:]
 
         a_i = a_i.transpose(1, 2).reshape(b, si, self.hidden)
         a_t = a_t.transpose(1, 2).reshape(b, st, self.hidden)
 
-        if self.use_xsa:
-            # remove each token's own value direction from its attention write
-            a_i = exclusive_self_attention(a_i, vi.reshape(b, si, self.hidden))
-            a_t = exclusive_self_attention(a_t, vt.reshape(b, st, self.hidden))
-
         if self.use_gate:
-            # per-head gate on attention output before out-proj
-            g_i = torch.sigmoid(self.img_gate(a_i)).view(b, si, self.heads, 1)
-            g_t = torch.sigmoid(self.txt_gate(a_t)).view(b, st, self.heads, 1)
+            # per-head gate y <- y * sigmoid(W_g u + b) on the block's NORMED
+            # input u (Qiu et al. 2026, arXiv 2505.06708; official Looped-DiT
+            # code gates on the normed block input, not on the raw write)
+            g_i = torch.sigmoid(self.img_gate(ni)).view(b, si, self.heads, 1)
+            g_t = torch.sigmoid(self.txt_gate(nt)).view(b, st, self.heads, 1)
             a_i = (
                 a_i.view(b, si, self.heads, self.head_dim) * g_i
             ).reshape(b, si, self.hidden)
@@ -325,16 +341,22 @@ def timestep_embedding(t: torch.Tensor, dim: int, max_period: float = 1000.0):
 
 
 class PatchEmbed(nn.Module):
-    """Conv bottleneck patch embedding (paper: bottleneck 128 at 260M scale)."""
+    """Conv bottleneck patch embedding, exactly as the official Looped-DiT code:
+    proj2(proj1(x)) with NO nonlinearity in between, bias-free patch-proj conv,
+    xavier_uniform init on both convs. (An earlier revision of this repo had an
+    undocumented GELU between the convs; removed for fidelity - disclosed in
+    README. Paper: bottleneck 128 at 260M scale.)"""
 
     def __init__(self, image_size: int, patch_size: int, in_ch: int, hidden: int, bottleneck: int):
         super().__init__()
         self.grid = image_size // patch_size
-        self.conv1 = nn.Conv2d(in_ch, bottleneck, patch_size, stride=patch_size)
+        self.conv1 = nn.Conv2d(in_ch, bottleneck, patch_size, stride=patch_size, bias=False)
         self.conv2 = nn.Conv2d(bottleneck, hidden, 1)
+        nn.init.xavier_uniform_(self.conv1.weight)
+        nn.init.xavier_uniform_(self.conv2.weight)
 
     def forward(self, x):
-        x = self.conv2(F.gelu(self.conv1(x)))
+        x = self.conv2(self.conv1(x))
         return x.flatten(2).transpose(1, 2)  # (B, S, hidden)
 
 
@@ -437,14 +459,17 @@ class LoopedMMDiT(nn.Module):
             )
         return img, txt
 
-    def _decode(self, img, txt):
-        """Shared post-loop stage C: post blocks + norm + zero-init head + unpatchify."""
+    def _decode(self, img, txt, attn_mask=None):
+        """Shared post-loop stage C: post blocks + norm + zero-init head + unpatchify.
+        attn_mask must be the same joint padding mask used by stages A/B: without
+        it, image queries could attend to PAD text keys and PAD text would leak
+        into the final prediction and every deep-supervision exit."""
         cfg = self.cfg
         img_cos, img_sin = self._img_cos_sin()
         txt_cos, txt_sin = self._text_cos_sin(txt.shape[1])
-        mask = None  # decoding does not need the padding mask
         img, txt = self._run_stage(
-            self.post_blocks, img, txt, img_cos, img_sin, txt_cos, txt_sin, mask, None, "c"
+            self.post_blocks, img, txt, img_cos, img_sin, txt_cos, txt_sin,
+            attn_mask, None, "c",
         )
         pred = self.head(self.final_norm(img))  # (B, S, p*p*3)
         p = cfg.patch_size
@@ -488,23 +513,29 @@ class LoopedMMDiT(nn.Module):
         img_cos, img_sin = self._img_cos_sin()
         txt_cos, txt_sin = self._text_cos_sin(l)
 
-        # text preamble
-        for blk in self.preamble:
-            txt = blk(txt, txt_cos, txt_sin)
-
-        # padding mask for joint attention: real text tokens + all image tokens
-        if text_mask is None:
-            attn_mask = None
-        else:
+        # padding masks (SDPA bool semantics: True = allowed to attend). Padding
+        # query rows keep their own position via identity-OR so no row is fully
+        # masked (avoids NaNs); PAD columns stay masked for every real query.
+        txt_attn_mask = None
+        attn_mask = None
+        if text_mask is not None:
             tm = text_mask  # (B, L) True = real
-            txt_ok = tm  # (B, L)
+            eye_t = torch.eye(l, dtype=torch.bool, device=x.device)
+            txt_attn_mask = (
+                tm[:, None, None, :].expand(b, 1, l, l) | eye_t[None, None]
+            )
             img_ok = torch.ones(b, self.img_tokens, dtype=torch.bool, device=x.device)
-            full = torch.cat([txt_ok, img_ok], dim=1)  # (B, L+S)
-            attn_mask = full[:, None, None, :].expand(b, 1, l + self.img_tokens, l + self.img_tokens)
-            # SDPA bool mask: True = allowed to attend. Padding rows still need
-            # at least one allowed key (their own position) to avoid NaNs.
+            full = torch.cat([tm, img_ok], dim=1)  # (B, L+S)
             eye = torch.eye(l + self.img_tokens, dtype=torch.bool, device=x.device)
-            attn_mask = attn_mask | eye[None, None, :, :]
+            attn_mask = (
+                full[:, None, None, :]
+                .expand(b, 1, l + self.img_tokens, l + self.img_tokens)
+                | eye[None, None]
+            )
+
+        # text preamble (masked: PAD positions must not read real-token content)
+        for blk in self.preamble:
+            txt = blk(txt, txt_cos, txt_sin, txt_attn_mask)
 
         self._collect_hidden = [] if collect_hidden else None
         self._collect_metrics = {} if collect_metrics else None
@@ -538,7 +569,7 @@ class LoopedMMDiT(nn.Module):
             if self._collect_hidden is not None:
                 self._collect_hidden.append(img.detach())
             if r in exit_loops:
-                exits[r] = self._decode(img, txt)
+                exits[r] = self._decode(img, txt, attn_mask)
 
         # C stage (post-loop)
         if exit_loops:
@@ -547,9 +578,9 @@ class LoopedMMDiT(nn.Module):
             if n_loops in exits:
                 pred = exits[n_loops]
             else:
-                pred = self._decode(img, txt)
+                pred = self._decode(img, txt, attn_mask)
         else:
-            pred = self._decode(img, txt)
+            pred = self._decode(img, txt, attn_mask)
 
         extras = {}
         if exits:

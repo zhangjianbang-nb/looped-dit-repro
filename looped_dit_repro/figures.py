@@ -197,7 +197,7 @@ def fig_ablation(results, out_dir):
     ax.set_ylabel("strict accuracy (192 prompts)")
     ax.set_title("Ablation: final strict accuracy")
     for x, y in zip(xs, ys):
-        ax.text(x, y + 0.01, f"{y:.2f}", ha="center", fontsize=9)
+        ax.text(x, y + 0.005, f"{y:.3f}", ha="center", fontsize=9)
     ax.grid(alpha=0.3, axis="y")
     fig.tight_layout()
     fig.savefig(f"{out_dir}/fig5_ablation.png", dpi=150)

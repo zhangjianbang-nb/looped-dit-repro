@@ -88,7 +88,7 @@ def main():
 
     device = torch.device(args.device)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    ckpt = torch.load(args.ckpt, map_location=device, weights_only=False)
+    ckpt = torch.load(args.ckpt, map_location=device, weights_only=True)
     model = LoopedMMDiT(ModelConfig(**ckpt["cfg"])).to(device)
     model.load_state_dict(ckpt["ema"])
     model.eval()

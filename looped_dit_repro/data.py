@@ -49,7 +49,6 @@ BG_RGB = (242, 242, 242)
 SHAPES = ["circle", "square"]
 
 IMAGE_SIZE = 64
-PATCH = 16
 GRID_CELLS = 4  # coarse placement grid
 CELL = IMAGE_SIZE // GRID_CELLS  # 16 px
 

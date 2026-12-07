@@ -32,6 +32,14 @@ die() { echo "[FATAL] $*" >&2; exit 1; }
 # ---- background job control (round-robin GPUs, failures abort) ----
 declare -a PIDS=()
 LAUNCH_I=0
+cleanup() { # kill any still-running background jobs so a failure never leaves orphans on the GPUs
+  local pid
+  for pid in "${PIDS[@]:-}"; do
+    [ -n "$pid" ] || continue
+    kill "$pid" 2>/dev/null
+  done
+}
+trap cleanup EXIT
 wait_pids() {
   local pid
   for pid in "${PIDS[@]:-}"; do

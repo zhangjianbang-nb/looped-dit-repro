@@ -35,6 +35,8 @@ try:
 except ImportError:  # scipy missing
     HAS_EVAL = False
 
+SKIPPED = []  # names of tests skipped this run (reported loudly in _main)
+
 
 def test_render_determinism():
     a = render_sample(1234)
@@ -93,7 +95,7 @@ def test_prompt_set_unique():
 
 def test_score_counts_logic():
     if not HAS_EVAL:
-        print("SKIP test_score_counts_logic (scipy unavailable)")
+        SKIPPED.append("test_score_counts_logic")
         return
     gt = {("red", "circle"): 2, ("blue", "square"): 1}
     s = score_counts({("red", "circle"): 2, ("blue", "square"): 1}, gt)
@@ -107,7 +109,7 @@ def test_score_counts_logic():
 def test_gt_images_classify_back():
     """KEY test: rendered ground truth must classify to the exact spec counts."""
     if not HAS_EVAL:
-        print("SKIP test_gt_images_classify_back (scipy unavailable)")
+        SKIPPED.append("test_gt_images_classify_back")
         return
     n_ok = 0
     for seed in range(40):
@@ -122,7 +124,7 @@ def test_gt_images_classify_back():
 
 def test_score_dataset_on_gt():
     if not HAS_EVAL:
-        print("SKIP test_score_dataset_on_gt (scipy unavailable)")
+        SKIPPED.append("test_score_dataset_on_gt")
         return
     images, prompts = [], []
     for seed in range(16):
@@ -138,10 +140,18 @@ def test_score_dataset_on_gt():
 
 def _main():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    n_pass = 0
     for fn in fns:
         fn()
-        print(f"PASS {fn.__name__}")
-    print(f"{len(fns)} tests passed")
+        if fn.__name__ in SKIPPED:
+            print(f"SKIP {fn.__name__}")
+        else:
+            n_pass += 1
+            print(f"PASS {fn.__name__}")
+    if SKIPPED:
+        print(f"WARNING: {len(SKIPPED)} test(s) SKIPPED (scipy unavailable): "
+              + ", ".join(SKIPPED))
+    print(f"{n_pass} passed, {len(SKIPPED)} skipped, {len(fns)} total")
 
 
 if __name__ == "__main__":

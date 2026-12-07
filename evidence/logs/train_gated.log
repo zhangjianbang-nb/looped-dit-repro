@@ -1,0 +1,51 @@
+[gated] params=11.19M variant={'num_loops': 4, 'share_loop_weights': True, 'use_xsa': False, 'use_gate': True, 'deep_sup': True} exit_loops=(1, 2, 3)
+step     0 loss 9.5694 gn 2.778 (0s)
+step   100 loss 8.1252 gn 0.160 (6s)
+step   200 loss 7.5772 gn 0.634 (11s)
+step   300 loss 6.1564 gn 1.723 (16s)
+step   400 loss 4.5660 gn 4.678 (21s)
+step   499 VAL 3.9523
+step   500 loss 3.1123 gn 6.005 (26s)
+step   600 loss 1.9462 gn 8.490 (31s)
+step   700 loss 1.4577 gn 9.372 (37s)
+step   800 loss 1.0888 gn 16.866 (44s)
+step   900 loss 0.8919 gn 12.354 (52s)
+step   999 VAL 3.3089
+step  1000 loss 0.7349 gn 10.194 (58s)
+step  1100 loss 0.7386 gn 10.002 (64s)
+step  1200 loss 0.5939 gn 10.499 (71s)
+step  1300 loss 0.6367 gn 8.043 (78s)
+step  1400 loss 0.5839 gn 9.031 (84s)
+step  1499 VAL 1.9485
+step  1500 loss 0.5483 gn 13.768 (90s)
+step  1600 loss 0.5486 gn 9.234 (95s)
+step  1700 loss 0.4375 gn 9.329 (101s)
+step  1800 loss 0.4387 gn 5.849 (107s)
+step  1900 loss 0.3920 gn 8.316 (113s)
+step  1999 VAL 0.9956
+step  2000 loss 0.4270 gn 7.732 (120s)
+step  2100 loss 0.2954 gn 8.229 (127s)
+step  2200 loss 0.3968 gn 6.813 (133s)
+step  2300 loss 0.3869 gn 9.356 (140s)
+step  2400 loss 0.3757 gn 10.690 (146s)
+step  2499 VAL 0.5181
+step  2500 loss 0.3429 gn 9.058 (153s)
+step  2600 loss 0.3445 gn 5.927 (160s)
+step  2700 loss 0.2692 gn 5.887 (166s)
+step  2800 loss 0.3231 gn 12.253 (173s)
+step  2900 loss 0.2944 gn 6.846 (179s)
+step  2999 VAL 0.3460
+step  3000 loss 0.2545 gn 7.933 (186s)
+step  3100 loss 0.2682 gn 7.296 (192s)
+step  3200 loss 0.2734 gn 8.730 (199s)
+step  3300 loss 0.2351 gn 7.350 (205s)
+step  3400 loss 0.2304 gn 5.755 (212s)
+step  3499 VAL 0.2340
+step  3500 loss 0.2182 gn 5.734 (219s)
+step  3600 loss 0.2001 gn 5.599 (225s)
+step  3700 loss 0.2113 gn 5.763 (232s)
+step  3800 loss 0.1875 gn 4.644 (238s)
+step  3900 loss 0.1913 gn 7.835 (245s)
+step  3999 loss 0.1893 gn 4.491 (251s)
+step  3999 VAL 0.1497
+[gated] done in 251s, val=0.14973637461662292

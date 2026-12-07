@@ -127,6 +127,28 @@ def test_ema_copy_to():
         assert torch.allclose(p1, p2)
 
 
+def test_ema_preserves_non_float_buffers():
+    """Non-floating state (int buffers) must be cloned verbatim, never coerced
+    with .float() (which corrupts dtype and breaks load_state_dict)."""
+    import torch.nn as nn
+
+    class Toy(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.w = nn.Parameter(torch.randn(4))
+            self.register_buffer("counter", torch.tensor(7, dtype=torch.int64))
+
+    m = Toy()
+    ema = ModelEMA(m, decay=0.999)
+    assert ema.shadow["counter"].dtype == torch.int64
+    with torch.no_grad():
+        m.counter.fill_(42)
+        m.w.add_(1.0)
+    ema.update(m)
+    assert ema.shadow["counter"].dtype == torch.int64
+    assert ema.shadow["counter"].item() == 42  # verbatim clone, not averaged
+
+
 def test_euler_sample_shapes_and_range():
     cfg = ModelConfig(hidden=16, heads=2, head_dim=8, mlp_inner=8,
                       image_size=8, patch_size=4, loop_split=(1, 1, 1),

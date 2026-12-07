@@ -54,9 +54,11 @@ bottleneck to 256 lifts patch-16 to the k=256 theory point, and patch 8
 (192-d patches, fully capturable) learns the target essentially exactly.
 
 The real-training plateau also matches: (1 - 64/768) * Var(v) with
-Var(v) ~ NOISE_SCALE^2 = 4 gives 3.667 vs. the observed 3.695-3.697. The
-models were not underfitting; they were sitting at the information-theoretic
-optimum of a rank-64 input pathway.
+Var(v) ~ NOISE_SCALE^2 = 4 gives ~3.67 vs. the observed 3.695-3.697 (the
+Var(v) = 4 estimate ignores the x-part of the target and the t-distribution,
+so this is an order-of-magnitude check, not an exact identity). The models
+were not underfitting; they were sitting at the information-theoretic optimum
+of a rank-64 input pathway.
 
 ## Ruled out along the way
 

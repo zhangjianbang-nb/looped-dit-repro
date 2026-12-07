@@ -90,15 +90,137 @@ def test_depth_sweep_shared():
 
 
 def test_xsa_removes_own_value_direction():
+    """Per-head semantics: inputs are (B, heads, S, head_dim); the projection
+    G = I - v_hat v_hat^T acts inside each head's head_dim space."""
     torch.manual_seed(1)
-    a = torch.randn(3, 7, 16)
-    v = torch.randn(3, 7, 16)
+    b, h, s, d = 3, 2, 7, 16
+    a = torch.randn(b, h, s, d)
+    v = torch.randn(b, h, s, d)
     out = exclusive_self_attention(a, v)
     v_hat = torch.nn.functional.normalize(v, dim=-1)
-    dot = (out * v_hat).sum(-1).abs().max()
+    dot = (out * v_hat).sum(-1).abs().max()  # per (b, head, token)
     assert dot < 1e-4, f"XSA output not orthogonal to own value dir: {dot}"
-    # unchanged component norm: out == a - proj_v(a)
     assert out.shape == a.shape
+
+
+def test_xsa_matches_official_formula():
+    """Bit-level cross-check against the official Looped-DiT one-liner
+    (per-head, float32 upcast, applied to the joint output after SDPA)."""
+    torch.manual_seed(5)
+    b, h, s, d = 2, 2, 6, 8
+    out = torch.randn(b, h, s, d)
+    v = torch.randn(b, h, s, d)
+    ref = exclusive_self_attention(out, v)
+    # verbatim official implementation shape:
+    v_hat = torch.nn.functional.normalize(v.float(), dim=-1)
+    off = (out.float() - (out.float() * v_hat).sum(dim=-1, keepdim=True) * v_hat).to(out.dtype)
+    assert torch.equal(ref, off), "XSA deviates from the official formula"
+
+
+def test_xsa_per_head_differs_from_concatenated():
+    """Pin the math the external review flagged: the projection acts in each
+    head's head_dim space, NOT in the concatenated hidden space. The two are
+    mathematically different operations."""
+    torch.manual_seed(7)
+    b, h, s, d = 1, 2, 4, 8
+    out = torch.randn(b, h, s, d)
+    v = torch.randn(b, h, s, d)
+    per_head = exclusive_self_attention(out, v)
+    # per-head property: the output is orthogonal to EACH head's own v direction
+    v_hat = torch.nn.functional.normalize(v, dim=-1)
+    assert (per_head * v_hat).sum(-1).abs().max() < 1e-4
+    # concatenated variant: ONE projection in (B, S, H*D) space, whose dot
+    # mixes heads and whose normalization spans the full hidden dim
+    o_flat = out.reshape(b, s, h * d)
+    v_flat = v.reshape(b, s, h * d)
+    v_hat_c = torch.nn.functional.normalize(v_flat, dim=-1)
+    cat = (o_flat - (o_flat * v_hat_c).sum(-1, keepdim=True) * v_hat_c).reshape(b, h, s, d)
+    diff = (per_head - cat).abs().max()
+    assert diff > 1e-3, "per-head and concatenated XSA unexpectedly coincide"
+    # and the concatenated output is NOT orthogonal to each head's own v:
+    # it only guarantees orthogonality to the single global v_hat_c
+    resid = (cat * v_hat).sum(-1).abs().max()
+    assert resid > 1e-3, "concatenated XSA unexpectedly per-head orthogonal"
+
+
+def test_xsa_joint_application_equals_split():
+    """XSA is a per-token projection: applying it to the joint (text+image)
+    attention output equals applying it to each stream with its own v - which
+    is exactly the official call order (project jointly, then split)."""
+    torch.manual_seed(6)
+    b, h, st, si, d = 2, 2, 4, 5, 8
+    q = torch.randn(b, h, st + si, d)
+    k = torch.randn(b, h, st + si, d)
+    v = torch.randn(b, h, st + si, d)
+    F = torch.nn.functional
+    a_joint = exclusive_self_attention(F.scaled_dot_product_attention(q, k, v), v)
+    t_part, i_part = a_joint[:, :, :st], a_joint[:, :, st:]
+    a_t = exclusive_self_attention(F.scaled_dot_product_attention(q[:, :, :st], k, v), v[:, :, :st])
+    a_i = exclusive_self_attention(F.scaled_dot_product_attention(q[:, :, st:], k, v), v[:, :, st:])
+    assert torch.allclose(t_part, a_t, atol=1e-6)
+    assert torch.allclose(i_part, a_i, atol=1e-6)
+
+
+def test_xsa_idempotent():
+    """G = I - v_hat v_hat^T is a projection: applying it twice = once."""
+    torch.manual_seed(8)
+    a = torch.randn(2, 3, 5, 8)
+    v = torch.randn(2, 3, 5, 8)
+    once = exclusive_self_attention(a, v)
+    twice = exclusive_self_attention(once, v)
+    assert torch.allclose(once, twice, atol=1e-5)
+
+
+def test_xsa_and_gate_only_on_loop_blocks():
+    """SMA mechanisms (XSA / gate) belong to the loop stage only (paper Sec. 3.3)."""
+    mx = LoopedMMDiT(_tiny_cfg(use_xsa=True))
+    assert all(b.use_xsa for b in mx.loop_blocks)
+    assert all(not b.use_xsa for b in list(mx.pre_blocks) + list(mx.post_blocks))
+    assert not any(hasattr(b, "img_gate") for b in mx.preamble)
+    mg = LoopedMMDiT(_tiny_cfg(use_gate=True))
+    assert all(hasattr(b, "img_gate") and hasattr(b, "txt_gate") for b in mg.loop_blocks)
+    assert all(
+        not hasattr(b, "img_gate") for b in list(mg.pre_blocks) + list(mg.post_blocks)
+    )
+
+
+def test_padding_invariance():
+    """External review P0-2 test: the same caption at different padding lengths
+    (and with arbitrary PAD token ids) must give identical image predictions -
+    PAD keys are masked in every stage, including the post-loop decode and all
+    deep-supervision exits."""
+    torch.manual_seed(9)
+    cfg = _tiny_cfg()
+    m = LoopedMMDiT(cfg).eval()
+    with torch.no_grad():
+        m.head.weight.normal_(0, 0.02)  # head is zero-init; make it informative
+    x = torch.randn(1, 3, cfg.image_size, cfg.image_size)
+    content = [2, 5, 9, 3, 7]
+    l = cfg.max_text_len
+
+    ids_a = torch.zeros(1, l, dtype=torch.long)
+    ids_a[0, : len(content)] = torch.tensor(content)
+    mask_a = ids_a != 0
+
+    # same real region, arbitrary ids in the padded tail
+    ids_b = ids_a.clone()
+    ids_b[0, len(content):] = torch.tensor([4, 11, 6, 13, 8, 15, 1, 17])[: l - len(content)]
+    mask_b = ids_a != 0  # mask unchanged: the tail is padding in both
+
+    # same real region, shorter sequence (L = len(content) + 3); the tail is
+    # padding, so mask_c marks ONLY the content region (not ids != 0)
+    ids_c = torch.zeros(1, len(content) + 3, dtype=torch.long)
+    ids_c[0, : len(content)] = torch.tensor(content)
+    ids_c[0, len(content):] = torch.tensor([11, 4, 9])
+    mask_c = torch.zeros(1, len(content) + 3, dtype=torch.bool)
+    mask_c[0, : len(content)] = True
+
+    with torch.no_grad():
+        pa, _ = m(x, ids_a, mask_a)
+        pb, _ = m(x, ids_b, mask_b)
+        pc, _ = m(x, ids_c, mask_c)
+    assert torch.allclose(pa, pb, atol=1e-5), f"PAD ids leak: {(pa - pb).abs().max()}"
+    assert torch.allclose(pa, pc, atol=1e-5), f"pad length leaks: {(pa - pc).abs().max()}"
 
 
 def test_gate_modules_and_init():
@@ -208,6 +330,47 @@ def test_t_conditioning_default_off_unchanged():
     p1, _ = m(x, ids, mask)
     p2, _ = m(x, ids, mask, t=torch.rand(2))
     assert torch.equal(p1, p2)
+
+
+def test_validate_is_strictly_fixed():
+    """External review P0-3: validation must resample neither t nor eps. Two
+    evaluate_val calls on the same model give bit-identical losses (the
+    (t, eps) pair is pinned by VAL_GEN_SEED inside evaluate_val)."""
+    from looped_dit_repro.data import make_fixed_batch
+    from looped_dit_repro.model import ModelConfig
+    from looped_dit_repro.train import evaluate_val
+
+    cfg = ModelConfig(hidden=64, heads=2, head_dim=32, mlp_inner=68,
+                      loop_split=(1, 1, 1), preamble_depth=1, bottleneck=192)
+    m = LoopedMMDiT(cfg).eval()
+    with torch.no_grad():
+        m.head.weight.normal_(0, 0.02)
+    val_batch = make_fixed_batch(2, 999_001)
+    dev = torch.device("cpu")
+    l1 = evaluate_val(m, val_batch, cfg.num_loops, dev)
+    l2 = evaluate_val(m, val_batch, cfg.num_loops, dev)
+    assert l1 == l2, f"validation not fixed: {l1} vs {l2}"
+
+
+def test_ckpt_roundtrip_weights_only():
+    """Checkpoints must load with torch.load(weights_only=True) - no arbitrary
+    pickle - and round-trip bit-exactly (this is how sample.py/probe.py load)."""
+    import tempfile
+    from dataclasses import asdict
+
+    cfg = _tiny_cfg()
+    m = LoopedMMDiT(cfg)
+    sd = {k: v.clone() for k, v in m.state_dict().items()}
+    payload = dict(model=sd, ema=sd, cfg=asdict(cfg), vmeta={"deep_sup": True}, step=3)
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "ckpt.pt")
+        torch.save(payload, p)
+        loaded = torch.load(p, weights_only=True)  # must not need weights_only=False
+    m2 = LoopedMMDiT(cfg)
+    m2.load_state_dict(loaded["model"])
+    for k in sd:
+        assert torch.equal(sd[k], loaded["model"][k]), k
+    assert loaded["step"] == 3
 
 
 def _main():

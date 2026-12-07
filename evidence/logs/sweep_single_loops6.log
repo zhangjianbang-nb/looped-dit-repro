@@ -1,0 +1,11 @@
+{
+  "n": 128,
+  "strict_acc": 0.0078125,
+  "group_acc": 0.07421875,
+  "total_match_acc": 0.0546875,
+  "ckpt": "results/single/ckpt_final.pt",
+  "cfg_scale": 2.0,
+  "steps": 64,
+  "num_loops": 6,
+  "use_ema": true
+}

@@ -97,14 +97,23 @@ class BatchPrefetcher:
         return self.q.get()
 
 
+VAL_GEN_SEED = 999_002  # fixed (t, eps) for validation: D_val = {(x_i, t_i, eps_i)}
+
+
 @torch.no_grad()
 def evaluate_val(model, val_batch, num_loops: int, device) -> float:
+    """Validation velocity-MSE on a STRICTLY fixed validation set: the same
+    timesteps and noise realizations on every call (fresh generator seeded with
+    VAL_GEN_SEED), so val losses are comparable across calls, variants and
+    checkpoints - the only difference is the model itself."""
     model.eval()
     x = val_batch["x"].to(device)
     ids = val_batch["ids"].to(device)
     mask = val_batch["mask"].to(device)
-    t = sample_t(x.shape[0], device)
-    x_t, _ = make_noisy(x, t)
+    gen = torch.Generator(device=x.device)
+    gen.manual_seed(VAL_GEN_SEED)
+    t = sample_t(x.shape[0], device, generator=gen)
+    x_t, _ = make_noisy(x, t, generator=gen)
     v_tgt = velocity_target(x, x_t, t)
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
         pred, _ = model(x_t, ids, mask, num_loops=num_loops)
@@ -134,7 +143,8 @@ def train(args) -> dict:
     log_path = f"{args.out}/log.jsonl"
     summary = dict(variant=args.variant, vmeta=vmeta, params=n_params,
                    steps=args.steps, batch_size=args.batch_size, lr=args.lr,
-                   seed=args.seed, ema_decay=args.ema_decay, ds_scheme=args.ds_scheme)
+                   seed=args.seed, ema_decay=args.ema_decay, ds_scheme=args.ds_scheme,
+                   val_gen_seed=VAL_GEN_SEED)
     t0 = time.time()
     warm = min(args.warmup, max(args.steps // 4, 1))
 

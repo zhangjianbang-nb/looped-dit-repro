@@ -1,0 +1,22 @@
+{
+  "ckpt": "results/deeper/ckpt_final.pt",
+  "variant": {
+    "num_loops": 4,
+    "share_loop_weights": false,
+    "use_xsa": false,
+    "use_gate": false,
+    "deep_sup": false
+  },
+  "probe_r2": {
+    "1": 0.2969,
+    "2": 0.3744,
+    "3": 0.4899,
+    "4": 0.4686
+  },
+  "write_ratio": {
+    "1": 0.18837,
+    "2": 0.32212,
+    "3": 0.38008,
+    "4": 0.3297
+  }
+}
