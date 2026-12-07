@@ -50,9 +50,20 @@ inside the loop. Training is flow matching with Euler sampling and CFG.
 - **Task/data**: procedural GenEval-style count/color/shape scenes
   (1-2 groups, circles/squares, 4 colors, 64x64) with a fixed 18-word
   vocabulary and learned text embeddings, instead of T5-XXL + CC12M.
-- **Model size**: hidden 256, 8 heads x 32, MLP inner 682, patch 16
-  (16 image tokens), conv bottleneck 64, preamble depth 2 — about **11.3M
-  parameters** per variant (vs. the paper's hundreds of millions).
+- **Model size**: hidden 256, 8 heads x 32, MLP inner 682, patch 8
+  (64 image tokens), conv bottleneck 256, preamble depth 2 — about **11.2M
+  parameters** per variant (vs. the paper's 260M). The patch/bottleneck
+  values are a measured deviation: see "The patch-embedding rank wall" below.
+- **Patch-embedding rank wall** (diagnosed, not assumed): the per-token input
+  pathway `conv(3 -> bottleneck, patch x patch)` followed by `conv(bottleneck
+  -> hidden, 1)` caps the rank of any input-dependent map at
+  `min(bottleneck, hidden, 3*patch^2)`. With the paper-style bottleneck 64 at
+  260M scale and patch 16 here (3*16^2 = 768-d patches), that cap is 64/768,
+  which provably floors the achievable training loss. Linear-target probes on
+  an RTX 4090 match the rank theory to three decimals at three different
+  (patch, bottleneck) settings, and the fix (patch 8 -> 192-d patches,
+  bottleneck 256 = hidden, full rank) removes the wall entirely. Full analysis
+  in the Results section.
 - **Resolution**: 64x64 instead of high-resolution T2I.
 - **Training length**: 4000 steps, batch 64, warmup 500, bf16 autocast.
 - Everything else (looping, deep supervision scheme, XSA/gate math, noise
@@ -80,7 +91,7 @@ TBD — filled from `results/summary_all.json` after the full run.
 ## Running
 
 ```bash
-# unit tests (29 tests, CPU is fine)
+# unit tests (31 tests, CPU is fine)
 python tests/test_data.py && python tests/test_diffusion.py && python tests/test_model.py
 
 # full pipeline: train 6 variants -> sample 192 prompts + auto eval ->

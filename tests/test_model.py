@@ -164,6 +164,52 @@ def test_full_size_model_forward():
     assert torch.isfinite(pred).all()
 
 
+def test_t_conditioning_shapes_and_influence():
+    """use_t_conditioning: t required, embedding well-formed, t changes output."""
+    from looped_dit_repro.model import timestep_embedding
+
+    cfg = _tiny_cfg(use_t_conditioning=True)
+    m = LoopedMMDiT(cfg)
+    x, ids, mask = _inputs(cfg)
+
+    # embedding: (B, hidden), values in [-1, 1]
+    t = torch.rand(5)
+    emb = timestep_embedding(t, cfg.hidden)
+    assert emb.shape == (5, cfg.hidden)
+    assert torch.isfinite(emb).all() and emb.abs().max() <= 1.0 + 1e-6
+
+    # missing t must raise
+    try:
+        m(x, ids, mask)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("expected AssertionError when t is None")
+
+    # head is zero-init; randomize so t-conditioning can actually move the output
+    with torch.no_grad():
+        m.head.weight.normal_(0, 0.02)
+    t_lo = torch.zeros(2)
+    t_hi = torch.ones(2)
+    p_lo, _ = m(x, ids, mask, t=t_lo)
+    p_hi, _ = m(x, ids, mask, t=t_hi)
+    assert torch.isfinite(p_lo).all() and torch.isfinite(p_hi).all()
+    assert not torch.allclose(p_lo, p_hi), "t-conditioning has no influence"
+
+
+def test_t_conditioning_default_off_unchanged():
+    """Default (use_t_conditioning=False) path is bit-identical with or without t."""
+    cfg = _tiny_cfg()  # default off
+    m = LoopedMMDiT(cfg)
+    assert not hasattr(m, "t_proj")
+    x, ids, mask = _inputs(cfg)
+    with torch.no_grad():
+        m.head.weight.normal_(0, 0.02)
+    p1, _ = m(x, ids, mask)
+    p2, _ = m(x, ids, mask, t=torch.rand(2))
+    assert torch.equal(p1, p2)
+
+
 def _main():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

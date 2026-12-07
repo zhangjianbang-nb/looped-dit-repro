@@ -1,0 +1,15 @@
+patch=8 bottleneck=256 params=11183040 steps=4000
+step     0 loss 4.41832 gn 1.418 pred_std 0.000 corr +nan (0s)
+step   500 loss 1.47554 gn 3.816 pred_std 1.202 corr -0.801 (10s)
+step  1000 loss 0.27679 gn 7.429 pred_std 1.850 corr -0.963 (19s)
+step  1500 loss 0.08092 gn 4.276 pred_std 1.919 corr -0.989 (29s)
+step  2000 loss 0.02697 gn 1.793 pred_std 1.929 corr -0.996 (39s)
+step  2500 loss 0.01392 gn 1.083 pred_std 1.962 corr -0.998 (48s)
+step  3000 loss 0.00767 gn 0.594 pred_std 1.940 corr -0.999 (58s)
+step  3500 loss 0.00731 gn 0.646 pred_std 1.945 corr -0.999 (68s)
+step  3999 loss 0.00490 gn 0.453 pred_std 1.947 corr -0.999 (78s)
+
+FINAL MSE 0.00613 (rank-192/192 theory: 0.000; zero-pred 4.415)
+corr -0.9992 (theory -1.0000)  pred_std 1.936 (theory 1.944)
+PROBE_EXIT=0
+RUN_B_EXIT=0

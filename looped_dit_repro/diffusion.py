@@ -139,8 +139,10 @@ def euler_sample(
 ):
     """Euler integration of the flow ODE from t=0 (noise) to t=1 (data).
 
-    The model has no timestep input (paper setup), so the step is simply
-    x <- x + dt * v(x). CFG batches cond+uncond in one forward.
+    The step is simply x <- x + dt * v(x). CFG batches cond+uncond in one
+    forward. The current step's t = i/steps is passed to the model: it is
+    used only when cfg.use_t_conditioning is on (disclosed deviation);
+    t-free models ignore it (bit-identical output, see tests).
     Returns x clamped to [-1, 1].
     """
     dev = text_ids.device
@@ -153,15 +155,17 @@ def euler_sample(
     use_cfg = cfg_scale > 1.0
     dt = 1.0 / steps
     for i in range(steps):
+        t = torch.full((b,), i / steps, device=dev)
         if use_cfg:
             xx = torch.cat([x, x], dim=0)
             ids = torch.cat([text_ids, uncond_ids], dim=0)
             mask = torch.cat([text_mask, uncond_mask], dim=0)
-            pred, _ = model(xx, ids, mask, num_loops=num_loops)
+            tt = torch.cat([t, t], dim=0)
+            pred, _ = model(xx, ids, mask, num_loops=num_loops, t=tt)
             p_cond, p_uncond = pred.chunk(2, dim=0)
             v = p_uncond + cfg_scale * (p_cond - p_uncond)
         else:
-            pred, _ = model(x, text_ids, text_mask, num_loops=num_loops)
+            pred, _ = model(x, text_ids, text_mask, num_loops=num_loops, t=t)
             v = pred
         x = x + dt * v
     return x.clamp(-1, 1)

@@ -1,0 +1,27 @@
+[single] params=11.81M steps=4000 tcond=1 fixed_batch=32 cond_drop=0
+step     0 loss 4.7947 gn 0.704 (0s)
+step   500 loss 3.7181 gn 0.412 (10s)
+step  1000 loss 3.6894 gn 0.248 (19s)
+step  1500 loss 3.6729 gn 0.281 (28s)
+step  2000 loss 3.6747 gn 0.349 (37s)
+step  2500 loss 3.6881 gn 0.254 (47s)
+step  3000 loss 3.6722 gn 0.257 (56s)
+step  3500 loss 3.6830 gn 0.230 (65s)
+step  3999 loss 3.6805 gn 0.375 (74s)
+
+ per-t MSE on memorization batch (ema):
+  t      mse_ema   mse_zero   var(tgt)
+ 0.10  3.709   4.784   4.083
+ 0.30  3.659   4.777   4.067
+ 0.50  3.688   4.782   4.086
+ 0.70  3.681   4.755   4.057
+ 0.90  3.814   4.767   4.063
+ 0.99  0.335   0.191   0.163
+
+ sample-vs-target MAD = 0.6743  (gray-noise ~0.5+, memorized should be << 0.3)
+saved /tmp/diag2_overfit_single_t1.png (top 2 rows = targets, bottom 2 rows = samples)
+  cap[0]: a picture of one yellow circle and one blue circle
+  cap[1]: a picture of one green square
+  cap[2]: a picture of four green circles
+  cap[3]: a picture of four red squares and one blue circle
+OVERFIT_EXIT=0

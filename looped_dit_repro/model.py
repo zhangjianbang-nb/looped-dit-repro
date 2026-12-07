@@ -290,16 +290,38 @@ class ModelConfig:
     head_dim: int = 32
     mlp_inner: int = 682
     image_size: int = 64
-    patch_size: int = 16
+    # patch 8 (64 tokens) instead of 16: with patch 16 a patch is 3*16^2 = 768-d
+    # while the bottleneck+hidden pathway caps the per-token input rank at 256,
+    # which measurably floors the achievable MSE (see README "rank wall"
+    # analysis). patch 8 -> 192-d patches, fully capturable at hidden 256.
+    patch_size: int = 8
     loop_split: tuple = (2, 2, 2)  # pre-loop A / looped B / post-loop C
     num_loops: int = 4
     share_loop_weights: bool = True
     preamble_depth: int = 2
-    bottleneck: int = 64
+    bottleneck: int = 256  # >= 3*patch^2 = 192 so the input pathway is full rank
     vocab_size: int = 18
     max_text_len: int = 12
     use_xsa: bool = False
     use_gate: bool = False
+    # Optional (default off, paper-faithful): explicit timestep conditioning.
+    # The paper trains with NO explicit t (the model infers it from noise
+    # magnitude). This flag adds a sinusoidal t-embedding injected into the
+    # image stream as a disclosed extension; with it off the t-free path is
+    # bit-identical (see tests).
+    use_t_conditioning: bool = False
+
+
+def timestep_embedding(t: torch.Tensor, dim: int, max_period: float = 1000.0):
+    """Sinusoidal embedding for t in [0, 1]. Returns (B, dim)."""
+    half = dim // 2
+    freqs = torch.exp(
+        -math.log(max_period)
+        * torch.arange(half, device=t.device, dtype=torch.float32)
+        / half
+    )
+    args = t.float().reshape(-1, 1) * freqs[None, :]  # (B, half)
+    return torch.cat([torch.cos(args), torch.sin(args)], dim=-1)
 
 
 class PatchEmbed(nn.Module):
@@ -369,6 +391,14 @@ class LoopedMMDiT(nn.Module):
         nn.init.zeros_(self.head.weight)
         nn.init.zeros_(self.head.bias)
 
+        # optional explicit timestep conditioning (disclosed deviation)
+        if cfg.use_t_conditioning:
+            self.t_proj = nn.Sequential(
+                nn.Linear(h, 4 * h),
+                nn.SiLU(),
+                nn.Linear(4 * h, h),
+            )
+
         # rope caches (fixed grids)
         dev = torch.device("cpu")
         ic, is_ = axial_rope_positions(
@@ -434,11 +464,13 @@ class LoopedMMDiT(nn.Module):
         exit_loops: tuple = (),
         collect_hidden: bool = False,
         collect_metrics: bool = False,
+        t: torch.Tensor | None = None,
     ):
         """x: (B, 3, H, W) in [-1, 1]. text_ids: (B, L). text_mask: (B, L) bool,
         True = real token. num_loops overrides cfg.num_loops (depth sweep).
         exit_loops: loop indices r whose state is decoded through C (deep
-        supervision / early exits). Returns (pred, extras) where extras is a
+        supervision / early exits). t: (B,) timestep in [0, 1], required only
+        when cfg.use_t_conditioning. Returns (pred, extras) where extras is a
         dict with optional keys "exits" {r: pred_r}, "hidden" [h_1..h_N],
         "metrics" {...}."""
         cfg = self.cfg
@@ -448,6 +480,9 @@ class LoopedMMDiT(nn.Module):
         l = text_ids.shape[1]
 
         img = self.patch_embed(x)
+        if cfg.use_t_conditioning:
+            assert t is not None, "use_t_conditioning requires a timestep t"
+            img = img + self.t_proj(timestep_embedding(t, cfg.hidden)).unsqueeze(1)
         txt = self.txt_embed(text_ids) + self.txt_pos(torch.arange(l, device=x.device))
 
         img_cos, img_sin = self._img_cos_sin()

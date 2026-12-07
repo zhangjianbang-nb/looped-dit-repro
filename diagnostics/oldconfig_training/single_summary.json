@@ -1,0 +1,20 @@
+{
+  "variant": "single",
+  "vmeta": {
+    "num_loops": 1,
+    "share_loop_weights": true,
+    "use_xsa": false,
+    "use_gate": false,
+    "deep_sup": false
+  },
+  "params": 11281728,
+  "steps": 4000,
+  "batch_size": 64,
+  "lr": 0.0004,
+  "seed": 1206,
+  "ema_decay": 0.999,
+  "ds_scheme": "final_mean",
+  "val_loss": 3.6953999996185303,
+  "seconds": 107.6,
+  "sec_per_step": 0.027
+}

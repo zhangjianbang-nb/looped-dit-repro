@@ -213,4 +213,5 @@ def build_prompt_set(n: int = 128, seed: int = 777_001):
 
 def to_image_uint8(x: torch.Tensor) -> np.ndarray:
     """[-1,1] tensor (3,H,W) -> uint8 (H,W,3)."""
-    return ((x.permute(1, 2, 0).numpy() + 1.0) * 127.5).clip(0, 255).astype(np.uint8)
+    arr = x.permute(1, 2, 0).detach().float().cpu().numpy()
+    return ((arr + 1.0) * 127.5).clip(0, 255).astype(np.uint8)

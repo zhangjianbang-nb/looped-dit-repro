@@ -1,0 +1,22 @@
+lr=0.002 clip=1.0 fp32=1 steps=8000
+step     0 loss 4.41832 gn 0.528 pred_std 0.000 corr +nan (0s)
+step   500 loss 3.48068 gn 0.162 pred_std 0.546 corr -0.277 (9s)
+step  1000 loss 3.48906 gn 0.117 pred_std 0.552 corr -0.283 (17s)
+step  1500 loss 3.47811 gn 0.096 pred_std 0.558 corr -0.285 (25s)
+step  2000 loss 3.45594 gn 0.083 pred_std 0.555 corr -0.287 (34s)
+step  2500 loss 3.47556 gn 0.070 pred_std 0.558 corr -0.286 (42s)
+step  3000 loss 3.47709 gn 0.063 pred_std 0.555 corr -0.286 (51s)
+step  3500 loss 3.47718 gn 0.064 pred_std 0.571 corr -0.289 (59s)
+step  4000 loss 3.46031 gn 0.057 pred_std 0.559 corr -0.286 (67s)
+step  4500 loss 3.46364 gn 0.052 pred_std 0.559 corr -0.287 (76s)
+step  5000 loss 3.46475 gn 0.052 pred_std 0.555 corr -0.288 (84s)
+step  5500 loss 3.47643 gn 0.053 pred_std 0.564 corr -0.288 (93s)
+step  6000 loss 3.45787 gn 0.045 pred_std 0.554 corr -0.288 (101s)
+step  6500 loss 3.46231 gn 0.045 pred_std 0.570 corr -0.291 (109s)
+step  7000 loss 3.45333 gn 0.044 pred_std 0.562 corr -0.287 (118s)
+step  7500 loss 3.46771 gn 0.038 pred_std 0.557 corr -0.286 (126s)
+step  7999 loss 3.47116 gn 0.039 pred_std 0.559 corr -0.288 (135s)
+
+FINAL MSE 3.48441  corr -0.2872  pred_std 0.564 (need -1.944)
+PROBE_EXIT=0
+RUN_A_EXIT=0

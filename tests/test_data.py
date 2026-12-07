@@ -92,6 +92,9 @@ def test_prompt_set_unique():
 
 
 def test_score_counts_logic():
+    if not HAS_EVAL:
+        print("SKIP test_score_counts_logic (scipy unavailable)")
+        return
     gt = {("red", "circle"): 2, ("blue", "square"): 1}
     s = score_counts({("red", "circle"): 2, ("blue", "square"): 1}, gt)
     assert s["strict"] and s["group_acc"] == 1.0 and s["total_match"]
